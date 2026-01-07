@@ -2,6 +2,11 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { stripeService } from "./stripeService";
+import { getStripePublishableKey } from "./stripeClient";
+import { agencies } from "@shared/schema";
+import { db } from "./db";
+import { eq, sql } from "drizzle-orm";
 import OpenAI from "openai";
 import type { ExtractedField } from "@shared/schema";
 
@@ -83,7 +88,132 @@ export async function registerRoutes(
     }
   });
 
-  // Protected API routes - require authentication
+  // Stripe routes
+  app.get("/api/stripe/publishable-key", async (req: Request, res: Response) => {
+    try {
+      const key = await getStripePublishableKey();
+      res.json({ publishableKey: key });
+    } catch (error) {
+      console.error("Error getting Stripe key:", error);
+      res.status(500).json({ error: "Failed to get Stripe configuration" });
+    }
+  });
+
+  app.get("/api/stripe/products", async (req: Request, res: Response) => {
+    try {
+      const products = await stripeService.listProductsWithPrices();
+      const productsMap = new Map();
+      for (const row of products as any[]) {
+        if (!productsMap.has(row.product_id)) {
+          productsMap.set(row.product_id, {
+            id: row.product_id,
+            name: row.product_name,
+            description: row.product_description,
+            active: row.product_active,
+            metadata: row.product_metadata,
+            prices: []
+          });
+        }
+        if (row.price_id) {
+          productsMap.get(row.product_id).prices.push({
+            id: row.price_id,
+            unit_amount: row.unit_amount,
+            currency: row.currency,
+            recurring: row.recurring,
+            active: row.price_active,
+          });
+        }
+      }
+      res.json({ data: Array.from(productsMap.values()) });
+    } catch (error) {
+      console.error("Error listing products:", error);
+      res.status(500).json({ error: "Failed to list products" });
+    }
+  });
+
+  app.post("/api/stripe/checkout", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const userEmail = req.user?.claims?.email || `user-${userId}@ems-assistant.app`;
+      const { priceId, agencyName } = req.body;
+
+      if (!priceId) {
+        return res.status(400).json({ error: "Price ID is required" });
+      }
+
+      let agency = await storage.getAgencyByOwnerId(userId);
+      
+      if (!agency) {
+        agency = await storage.createAgency({
+          name: agencyName || "My Agency",
+          ownerId: userId,
+        });
+      }
+
+      let customerId = agency.stripeCustomerId;
+      if (!customerId) {
+        const customer = await stripeService.createCustomer(userEmail, userId);
+        customerId = customer.id;
+        await storage.updateAgency(agency.id, { stripeCustomerId: customerId });
+      }
+
+      const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
+      const session = await stripeService.createCheckoutSession(
+        customerId,
+        priceId,
+        `${baseUrl}/?checkout=success`,
+        `${baseUrl}/?checkout=cancel`
+      );
+
+      res.json({ url: session.url });
+    } catch (error) {
+      console.error("Error creating checkout session:", error);
+      res.status(500).json({ error: "Failed to create checkout session" });
+    }
+  });
+
+  app.post("/api/stripe/portal", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const agency = await storage.getAgencyByOwnerId(userId);
+
+      if (!agency?.stripeCustomerId) {
+        return res.status(400).json({ error: "No subscription found" });
+      }
+
+      const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
+      const session = await stripeService.createCustomerPortalSession(
+        agency.stripeCustomerId,
+        `${baseUrl}/`
+      );
+
+      res.json({ url: session.url });
+    } catch (error) {
+      console.error("Error creating portal session:", error);
+      res.status(500).json({ error: "Failed to create portal session" });
+    }
+  });
+
+  // Middleware to check subscription for AI features
+  const requireActiveSubscription = async (req: any, res: Response, next: any) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const subscription = await storage.getUserSubscription(userId);
+      
+      if (!subscription || subscription.status !== "active") {
+        return res.status(403).json({ 
+          error: "Active subscription required",
+          code: "SUBSCRIPTION_REQUIRED"
+        });
+      }
+      next();
+    } catch (error) {
+      console.error("Error checking subscription:", error);
+      res.status(500).json({ error: "Failed to verify subscription" });
+    }
+  };
+
+  // Protected API routes - require authentication AND active subscription
   app.post("/api/medical/conversations", isAuthenticated, async (req: any, res: Response) => {
     try {
       const { title } = req.body;
