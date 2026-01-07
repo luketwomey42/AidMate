@@ -40,13 +40,12 @@ export default function Home() {
         </div>
         <div className="flex items-center gap-2">
           <Button
-            size="icon"
-            variant={aiEnabled ? "default" : "ghost"}
+            variant={aiEnabled ? "default" : "destructive"}
             onClick={() => setAiEnabled(!aiEnabled)}
             data-testid="button-ai-toggle"
-            title={aiEnabled ? "AI is ON - Click to disable" : "AI is OFF - Click to enable"}
           >
-            {aiEnabled ? <Bot className="w-4 h-4" /> : <BotOff className="w-4 h-4" />}
+            {aiEnabled ? <Bot className="w-4 h-4 mr-2" /> : <BotOff className="w-4 h-4 mr-2" />}
+            {aiEnabled ? "AI On" : "AI Off"}
           </Button>
           <Button
             size="icon"
@@ -93,7 +92,7 @@ export default function Home() {
         <main className="flex-1 overflow-hidden">
           {activeTool === "medical" && <MedicalAdvice aiEnabled={aiEnabled} />}
           {activeTool === "narrative" && <NarrativeAssistant aiEnabled={aiEnabled} />}
-          {activeTool === "scanner" && <DocumentScanner />}
+          {activeTool === "scanner" && <DocumentScanner aiEnabled={aiEnabled} />}
         </main>
       </div>
     </div>

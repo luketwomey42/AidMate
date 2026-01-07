@@ -71,9 +71,10 @@ function enhanceImage(imageData: string): Promise<string> {
 
 interface DocumentScannerProps {
   onFieldsExtracted?: (fields: ExtractedField[]) => void;
+  aiEnabled?: boolean;
 }
 
-export function DocumentScanner({ onFieldsExtracted }: DocumentScannerProps) {
+export function DocumentScanner({ onFieldsExtracted, aiEnabled = true }: DocumentScannerProps) {
   const [documents, setDocuments] = useState<UploadedDocument[]>([]);
   const [selectedDoc, setSelectedDoc] = useState<UploadedDocument | null>(null);
   const [selectedFields, setSelectedFields] = useState<Set<string>>(new Set());
@@ -143,11 +144,13 @@ export function DocumentScanner({ onFieldsExtracted }: DocumentScannerProps) {
       name: `photo-${new Date().toISOString().split("T")[0]}.jpg`,
       imageData,
       enhanced: false,
-      status: "pending",
+      status: aiEnabled ? "pending" : "completed",
     };
 
     setDocuments((prev) => [...prev, newDoc]);
-    extractDocument.mutate(newDoc);
+    if (aiEnabled) {
+      extractDocument.mutate(newDoc);
+    }
     stopCamera();
   };
 
@@ -227,15 +230,17 @@ export function DocumentScanner({ onFieldsExtracted }: DocumentScannerProps) {
             name: file.name,
             imageData,
             enhanced: false,
-            status: "pending",
+            status: aiEnabled ? "pending" : "completed",
           };
           setDocuments((prev) => [...prev, newDoc]);
-          extractDocument.mutate(newDoc);
+          if (aiEnabled) {
+            extractDocument.mutate(newDoc);
+          }
         };
         reader.readAsDataURL(file);
       });
     },
-    [toast, extractDocument]
+    [toast, extractDocument, aiEnabled]
   );
 
   const handleDrop = useCallback(
@@ -550,10 +555,10 @@ export function DocumentScanner({ onFieldsExtracted }: DocumentScannerProps) {
                   );
                   extractDocument.mutate(selectedDoc);
                 }}
-                disabled={selectedDoc.status === "processing"}
+                disabled={selectedDoc.status === "processing" || !aiEnabled}
                 data-testid="button-reextract"
               >
-                Re-extract
+                {aiEnabled ? "Re-extract" : "AI Off"}
               </Button>
             </div>
 
