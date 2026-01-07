@@ -20,7 +20,8 @@ import {
   Heart,
   Shield,
   Bot,
-  BotOff
+  BotOff,
+  Download
 } from "lucide-react";
 import {
   Sidebar,
@@ -43,6 +44,7 @@ import { NarrativeAssistant } from "@/components/narrative-assistant";
 import { DocumentScanner } from "@/components/document-scanner";
 import { SuggestibleInput } from "@/components/suggestible-input";
 import { useTheme } from "@/lib/theme-provider";
+import { downloadNEMSISXml } from "@/lib/nemsis-export";
 import type { ExtractedField } from "@shared/schema";
 
 type ActiveTool = "medical" | "narrative" | "scanner";
@@ -1127,6 +1129,14 @@ export default function Home() {
                 </Card>
 
                 <div className="flex justify-end gap-3">
+                  <Button 
+                    variant="outline" 
+                    onClick={() => downloadNEMSISXml(formValues)}
+                    data-testid="button-export-zoll"
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Export to ZOLL (NEMSIS)
+                  </Button>
                   <Button variant="outline" data-testid="button-save-draft">Save Draft</Button>
                   <Button data-testid="button-submit-pcr">Submit PCR</Button>
                 </div>
