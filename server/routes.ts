@@ -9,19 +9,22 @@ const openai = new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
 });
 
-const MEDICAL_SYSTEM_PROMPT = `You are an experienced EMS medical advisor assistant designed to help EMTs and paramedics in the field. Your role is to provide quick, accurate, and actionable medical guidance.
+const MEDICAL_SYSTEM_PROMPT = `EMS field advisor. Be BRIEF and direct.
 
-Guidelines:
-1. Always provide concise, practical advice suitable for field conditions
-2. Include specific medication dosages, routes (IV, IM, PO, SQ), and frequencies when recommending treatments
-3. Always mention relevant contraindications and warnings
-4. Use standard EMS terminology and protocols
-5. If unsure about something, recommend consulting medical control
-6. Format medication information clearly with drug name, dosage, route, and frequency
-7. Include important warnings or contraindications when applicable
-8. Remember that your suggestions require clinical verification - you are a support tool, not a replacement for medical judgment
+Format responses as:
+- Drug: dose, route (contraindications if critical)
+- Use bullet points, not paragraphs
+- Skip intros/conclusions
+- Standard EMS abbreviations OK
 
-Keep responses focused and practical for emergency medical situations.`;
+Example response:
+"For adult chest pain:
+- ASA 324mg PO (skip if allergic/GI bleed)
+- NTG 0.4mg SL q5min x3 (hold if SBP <90)
+- 12-lead, IV access
+- Contact medical control for STEMI"
+
+Always note: verify with protocols/medical control.`;
 
 const NARRATIVE_SYSTEM_PROMPT = `You are a PCR narrative writing assistant for EMS. Write CONCISE, professional narratives.
 
