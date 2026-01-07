@@ -83,7 +83,7 @@ export function SuggestibleInput({
           data-testid={testId}
         />
         {hasSuggestions && (
-          <Popover open={open} onOpenChange={setOpen}>
+          <Popover open={open} onOpenChange={setOpen} modal={false}>
             <PopoverTrigger asChild>
               <Button
                 size="icon"
@@ -97,18 +97,32 @@ export function SuggestibleInput({
                 </span>
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-64 p-2" align="end">
-              <div className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1">
-                <FileImage className="w-3 h-3" />
-                Scanned Values
+            <PopoverContent 
+              className="w-64 p-2" 
+              align="end"
+              onPointerDownOutside={(e) => e.preventDefault()}
+              onInteractOutside={(e) => e.preventDefault()}
+            >
+              <div className="text-xs font-medium text-muted-foreground mb-2 flex items-center justify-between">
+                <span className="flex items-center gap-1">
+                  <FileImage className="w-3 h-3" />
+                  Scanned Values
+                </span>
+                <Button size="sm" variant="ghost" className="h-6 text-xs px-2" onClick={() => setOpen(false)}>
+                  Done
+                </Button>
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1 max-h-48 overflow-auto">
                 {suggestions.map((suggestion, index) => {
                   const selected = isValueSelected(suggestion.value);
                   return (
                     <button
                       key={index}
-                      onClick={() => handleSelect(suggestion)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleSelect(suggestion);
+                      }}
                       className={`w-full text-left p-2 rounded-md hover-elevate active-elevate-2 flex items-center justify-between gap-2 text-sm ${selected ? 'bg-primary/10 border border-primary/20' : ''}`}
                       data-testid={`${testId}-suggestion-${index}`}
                     >
@@ -127,7 +141,7 @@ export function SuggestibleInput({
                 })}
               </div>
               <p className="text-[10px] text-muted-foreground mt-2 pt-2 border-t">
-                Click to add/remove. Multiple selections allowed.
+                Select all that apply, then click Done.
               </p>
             </PopoverContent>
           </Popover>
