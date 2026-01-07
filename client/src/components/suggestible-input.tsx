@@ -1,8 +1,8 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronDown, FileImage } from "lucide-react";
+import { FileImage, Check } from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -34,9 +34,28 @@ export function SuggestibleInput({
 
   const hasSuggestions = suggestions.length > 0;
 
+  // Check if a value is already in the current field (handles comma-separated values)
+  const isValueSelected = (suggestionValue: string) => {
+    if (!value) return false;
+    const currentValues = value.split(',').map(v => v.trim().toLowerCase());
+    return currentValues.includes(suggestionValue.toLowerCase());
+  };
+
   const handleSelect = (suggestion: ExtractedField) => {
-    onChange(suggestion.value);
-    setOpen(false);
+    if (isValueSelected(suggestion.value)) {
+      // Remove if already selected (toggle behavior)
+      const currentValues = value.split(',').map(v => v.trim());
+      const newValues = currentValues.filter(v => v.toLowerCase() !== suggestion.value.toLowerCase());
+      onChange(newValues.join(', '));
+    } else {
+      // Add to existing values (comma-separated)
+      if (value.trim()) {
+        onChange(`${value}, ${suggestion.value}`);
+      } else {
+        onChange(suggestion.value);
+      }
+    }
+    // Keep popover open so user can select more
     inputRef.current?.focus();
   };
 
@@ -84,23 +103,32 @@ export function SuggestibleInput({
                 Scanned Values
               </div>
               <div className="space-y-1">
-                {suggestions.map((suggestion, index) => (
-                  <button
-                    key={index}
-                    onClick={() => handleSelect(suggestion)}
-                    className="w-full text-left p-2 rounded-md hover-elevate active-elevate-2 flex items-center justify-between gap-2 text-sm"
-                    data-testid={`${testId}-suggestion-${index}`}
-                  >
-                    <span className="font-medium truncate">{suggestion.value}</span>
-                    <Badge
-                      variant="outline"
-                      className={`text-[10px] shrink-0 ${getConfidenceColor(suggestion.confidence)}`}
+                {suggestions.map((suggestion, index) => {
+                  const selected = isValueSelected(suggestion.value);
+                  return (
+                    <button
+                      key={index}
+                      onClick={() => handleSelect(suggestion)}
+                      className={`w-full text-left p-2 rounded-md hover-elevate active-elevate-2 flex items-center justify-between gap-2 text-sm ${selected ? 'bg-primary/10 border border-primary/20' : ''}`}
+                      data-testid={`${testId}-suggestion-${index}`}
                     >
-                      {suggestion.confidence}
-                    </Badge>
-                  </button>
-                ))}
+                      <div className="flex items-center gap-2 min-w-0">
+                        {selected && <Check className="w-3 h-3 text-primary shrink-0" />}
+                        <span className={`truncate ${selected ? 'font-semibold' : 'font-medium'}`}>{suggestion.value}</span>
+                      </div>
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] shrink-0 ${getConfidenceColor(suggestion.confidence)}`}
+                      >
+                        {suggestion.confidence}
+                      </Badge>
+                    </button>
+                  );
+                })}
               </div>
+              <p className="text-[10px] text-muted-foreground mt-2 pt-2 border-t">
+                Click to add/remove. Multiple selections allowed.
+              </p>
             </PopoverContent>
           </Popover>
         )}
