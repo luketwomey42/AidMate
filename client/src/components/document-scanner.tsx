@@ -18,6 +18,7 @@ import {
   Info,
   Trash2,
   ClipboardCopy,
+  Wand2,
 } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -27,9 +28,45 @@ interface UploadedDocument {
   id: string;
   name: string;
   imageData: string;
+  originalImageData?: string;
+  enhanced: boolean;
   status: "pending" | "processing" | "completed" | "error";
   extractedFields?: ExtractedField[];
   error?: string;
+}
+
+function enhanceImage(imageData: string): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(imageData);
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0);
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imgData.data;
+
+      const contrast = 1.3;
+      const brightness = 10;
+      const factor = (259 * (contrast * 100 + 255)) / (255 * (259 - contrast * 100));
+
+      for (let i = 0; i < data.length; i += 4) {
+        data[i] = Math.min(255, Math.max(0, factor * (data[i] - 128) + 128 + brightness));
+        data[i + 1] = Math.min(255, Math.max(0, factor * (data[i + 1] - 128) + 128 + brightness));
+        data[i + 2] = Math.min(255, Math.max(0, factor * (data[i + 2] - 128) + 128 + brightness));
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      resolve(canvas.toDataURL("image/jpeg", 0.92));
+    };
+    img.src = imageData;
+  });
 }
 
 interface DocumentScannerProps {
@@ -105,6 +142,7 @@ export function DocumentScanner({ onFieldsExtracted }: DocumentScannerProps) {
       id: `doc-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       name: `photo-${new Date().toISOString().split("T")[0]}.jpg`,
       imageData,
+      enhanced: false,
       status: "pending",
     };
 
@@ -188,6 +226,7 @@ export function DocumentScanner({ onFieldsExtracted }: DocumentScannerProps) {
             id: `doc-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
             name: file.name,
             imageData,
+            enhanced: false,
             status: "pending",
           };
           setDocuments((prev) => [...prev, newDoc]);
@@ -277,6 +316,70 @@ export function DocumentScanner({ onFieldsExtracted }: DocumentScannerProps) {
     toast({
       title: "Fields Copied",
       description: `${selectedFields.size} fields copied to clipboard.`,
+    });
+  };
+
+  const [isEnhancing, setIsEnhancing] = useState(false);
+
+  const handleEnhanceImage = async (docId: string) => {
+    const doc = documents.find((d) => d.id === docId);
+    if (!doc || doc.enhanced) return;
+
+    setIsEnhancing(true);
+    try {
+      const enhancedData = await enhanceImage(doc.imageData);
+      
+      setDocuments((prev) =>
+        prev.map((d) =>
+          d.id === docId
+            ? { ...d, imageData: enhancedData, originalImageData: d.imageData, enhanced: true }
+            : d
+        )
+      );
+      
+      if (selectedDoc?.id === docId) {
+        setSelectedDoc((prev) =>
+          prev ? { ...prev, imageData: enhancedData, originalImageData: prev.imageData, enhanced: true } : null
+        );
+      }
+
+      toast({
+        title: "Image Enhanced",
+        description: "Contrast and brightness adjusted for better readability.",
+      });
+    } catch {
+      toast({
+        title: "Enhancement Failed",
+        description: "Could not enhance the image.",
+        variant: "destructive",
+      });
+    }
+    setIsEnhancing(false);
+  };
+
+  const handleRevertImage = (docId: string) => {
+    const doc = documents.find((d) => d.id === docId);
+    if (!doc || !doc.originalImageData) return;
+
+    setDocuments((prev) =>
+      prev.map((d) =>
+        d.id === docId
+          ? { ...d, imageData: d.originalImageData!, originalImageData: undefined, enhanced: false }
+          : d
+      )
+    );
+    
+    if (selectedDoc?.id === docId) {
+      setSelectedDoc((prev) =>
+        prev && prev.originalImageData
+          ? { ...prev, imageData: prev.originalImageData, originalImageData: undefined, enhanced: false }
+          : prev
+      );
+    }
+
+    toast({
+      title: "Image Reverted",
+      description: "Restored original image.",
     });
   };
 
@@ -396,12 +499,62 @@ export function DocumentScanner({ onFieldsExtracted }: DocumentScannerProps) {
               </span>
             </div>
 
-            <div className="aspect-video bg-muted rounded-md overflow-hidden">
+            <div className="aspect-video bg-muted rounded-md overflow-hidden relative">
               <img
                 src={selectedDoc.imageData}
                 alt={selectedDoc.name}
                 className="w-full h-full object-contain"
               />
+              {selectedDoc.enhanced && (
+                <Badge className="absolute top-2 left-2" variant="secondary">
+                  Enhanced
+                </Badge>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              {!selectedDoc.enhanced ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleEnhanceImage(selectedDoc.id)}
+                  disabled={isEnhancing}
+                  data-testid="button-enhance-image"
+                >
+                  {isEnhancing ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Wand2 className="w-4 h-4 mr-2" />
+                  )}
+                  {isEnhancing ? "Enhancing..." : "Enhance Image"}
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleRevertImage(selectedDoc.id)}
+                  data-testid="button-revert-image"
+                >
+                  <X className="w-4 h-4 mr-2" />
+                  Revert to Original
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setDocuments((prev) =>
+                    prev.map((d) =>
+                      d.id === selectedDoc.id ? { ...d, status: "pending" as const } : d
+                    )
+                  );
+                  extractDocument.mutate(selectedDoc);
+                }}
+                disabled={selectedDoc.status === "processing"}
+                data-testid="button-reextract"
+              >
+                Re-extract
+              </Button>
             </div>
 
             {selectedDoc.status === "processing" && (
