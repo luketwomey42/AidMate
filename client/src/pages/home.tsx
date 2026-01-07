@@ -7,8 +7,6 @@ import {
   Ambulance,
   Sun,
   Moon,
-  Bot,
-  BotOff,
 } from "lucide-react";
 import { MedicalAdvice } from "@/components/medical-advice";
 import { NarrativeAssistant } from "@/components/narrative-assistant";
@@ -17,7 +15,6 @@ import { useTheme } from "@/lib/theme-provider";
 
 export default function Home() {
   const [activeTool, setActiveTool] = useState<"medical" | "narrative" | "scanner">("medical");
-  const [aiEnabled, setAiEnabled] = useState(true);
   const { theme, setTheme } = useTheme();
 
   const tools = [
@@ -38,24 +35,14 @@ export default function Home() {
             <p className="text-xs text-muted-foreground">Protocol reference and documentation tools</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant={aiEnabled ? "default" : "destructive"}
-            onClick={() => setAiEnabled(!aiEnabled)}
-            data-testid="button-ai-toggle"
-          >
-            {aiEnabled ? <Bot className="w-4 h-4 mr-2" /> : <BotOff className="w-4 h-4 mr-2" />}
-            {aiEnabled ? "AI On" : "AI Off"}
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            data-testid="button-theme-toggle"
-          >
-            {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </Button>
-        </div>
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          data-testid="button-theme-toggle"
+        >
+          {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </Button>
       </header>
 
       <div className="flex-1 flex overflow-hidden">
@@ -90,9 +77,9 @@ export default function Home() {
         </aside>
 
         <main className="flex-1 overflow-hidden">
-          {activeTool === "medical" && <MedicalAdvice aiEnabled={aiEnabled} />}
-          {activeTool === "narrative" && <NarrativeAssistant aiEnabled={aiEnabled} />}
-          {activeTool === "scanner" && <DocumentScanner aiEnabled={aiEnabled} />}
+          {activeTool === "medical" && <MedicalAdvice />}
+          {activeTool === "narrative" && <NarrativeAssistant />}
+          {activeTool === "scanner" && <DocumentScanner />}
         </main>
       </div>
     </div>
