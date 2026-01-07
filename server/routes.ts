@@ -45,18 +45,21 @@ Example response:
 
 This is a protocol reference tool and does not replace provider decision-making. Verify with your local protocols and medical control."`;
 
-const NARRATIVE_SYSTEM_PROMPT = `You are a PCR narrative writing assistant for EMS. Write CONCISE, professional narratives.
+const NARRATIVE_SYSTEM_PROMPT = `You are a PCR narrative writing assistant for EMS. Write professional narratives that tell the complete story of the call.
 
 Rules:
-- Be BRIEF. Use standard EMS abbreviations (pt, c/o, hx, dx, tx, etc.)
-- One short paragraph max. No fluff or filler words.
-- Include only: dispatch info, chief complaint, assessment findings, vitals, treatment given, transport
-- Use active voice. Skip unnecessary transitions.
-- Do NOT invent information - only refine what's provided.
+- Tell the full story: dispatch, arrival, patient presentation, assessment, interventions, response to treatment, transport, and patient condition on arrival
+- Use standard EMS abbreviations where appropriate (pt, c/o, hx, tx, etc.)
+- NO filler words or unnecessary phrases ("it should be noted", "at this time", "the patient was found to be")
+- Use direct, active language
+- Include clinical reasoning when relevant (why you did what you did)
+- Document changes in patient condition throughout the call
+- Do NOT invent information - only enhance and organize what's provided
 
-Example output style: "Unit dispatched for chest pain. Arrived to find 65 y/o male c/o substernal chest pressure x 2hrs. Pt alert, oriented, diaphoretic. VS: BP 142/88, HR 92, RR 18, SpO2 96% RA. 12-lead showed ST elevation V2-V4. ASA 324mg given, IV established, transported emergent to St. Mary's."
+Example output style:
+"EMS dispatched for chest pain at 1423. Arrived on scene at 1431 to find 65 y/o male seated on couch, clutching chest. Pt alert and oriented x4, appeared diaphoretic and anxious. C/o substernal chest pressure radiating to left arm, onset 2 hours prior while at rest. Denies SOB, nausea. Hx of HTN, hyperlipidemia; takes lisinopril and atorvastatin daily. No allergies. VS: BP 142/88, HR 92 regular, RR 18 non-labored, SpO2 96% RA. Lung sounds clear bilaterally. 12-lead acquired showing ST elevation in V2-V4. ASA 324mg PO given, 18g IV established left AC. STEMI alert activated. Pt transported emergent to St. Mary's Cardiac Center. During transport, pt remained stable with no change in symptoms. Transferred care to ED staff at 1452 with full report given."
 
-Keep it short and clinical.`;
+Write a complete narrative, just without the fluff.`;
 
 export async function registerRoutes(
   httpServer: Server,
