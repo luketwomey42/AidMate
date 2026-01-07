@@ -39,6 +39,7 @@ export function DocumentScanner() {
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const [showCamera, setShowCamera] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -49,15 +50,23 @@ export function DocumentScanner() {
   const startCamera = async () => {
     try {
       setCameraError(null);
+      setCameraReady(false);
+      setShowCamera(true);
+      
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment" },
       });
       streamRef.current = stream;
+      
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
+        videoRef.current.onloadedmetadata = () => {
+          videoRef.current?.play();
+          setCameraReady(true);
+        };
       }
-      setShowCamera(true);
     } catch (err) {
+      setShowCamera(false);
       setCameraError("Could not access camera. Please check permissions or use file upload instead.");
       toast({
         title: "Camera Access Denied",
@@ -73,6 +82,7 @@ export function DocumentScanner() {
       streamRef.current = null;
     }
     setShowCamera(false);
+    setCameraReady(false);
   };
 
   const capturePhoto = () => {
@@ -291,7 +301,7 @@ export function DocumentScanner() {
                 Cancel
               </Button>
             </div>
-            <div className="aspect-[4/3] bg-black rounded-lg overflow-hidden">
+            <div className="aspect-[4/3] bg-black rounded-lg overflow-hidden relative">
               <video
                 ref={videoRef}
                 autoPlay
@@ -299,14 +309,24 @@ export function DocumentScanner() {
                 muted
                 className="w-full h-full object-cover"
               />
+              {!cameraReady && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                  <Loader2 className="w-8 h-8 animate-spin text-white" />
+                </div>
+              )}
             </div>
             <Button
               className="w-full"
               onClick={capturePhoto}
+              disabled={!cameraReady}
               data-testid="button-capture"
             >
-              <Camera className="w-4 h-4 mr-2" />
-              Capture Photo
+              {!cameraReady ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Camera className="w-4 h-4 mr-2" />
+              )}
+              {cameraReady ? "Capture Photo" : "Starting Camera..."}
             </Button>
           </div>
         ) : documents.length === 0 ? (
