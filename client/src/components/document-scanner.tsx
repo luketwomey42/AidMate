@@ -32,7 +32,11 @@ interface UploadedDocument {
   error?: string;
 }
 
-export function DocumentScanner() {
+interface DocumentScannerProps {
+  onFieldsExtracted?: (fields: ExtractedField[]) => void;
+}
+
+export function DocumentScanner({ onFieldsExtracted }: DocumentScannerProps) {
   const [documents, setDocuments] = useState<UploadedDocument[]>([]);
   const [selectedDoc, setSelectedDoc] = useState<UploadedDocument | null>(null);
   const [selectedFields, setSelectedFields] = useState<Set<string>>(new Set());
@@ -139,6 +143,9 @@ export function DocumentScanner() {
             : d
         )
       );
+      if (onFieldsExtracted && fields.length > 0) {
+        onFieldsExtracted(fields);
+      }
       toast({
         title: "Extraction Complete",
         description: `Found ${fields.length} fields in the document.`,
@@ -227,15 +234,14 @@ export function DocumentScanner() {
   const saveFieldEdit = () => {
     if (!selectedDoc || !editingField) return;
 
+    const updatedFields = selectedDoc.extractedFields?.map((f) =>
+      f.fieldName === editingField ? { ...f, value: editValue } : f
+    );
+
     setDocuments((prev) =>
       prev.map((d) =>
         d.id === selectedDoc.id
-          ? {
-              ...d,
-              extractedFields: d.extractedFields?.map((f) =>
-                f.fieldName === editingField ? { ...f, value: editValue } : f
-              ),
-            }
+          ? { ...d, extractedFields: updatedFields }
           : d
       )
     );
@@ -249,6 +255,12 @@ export function DocumentScanner() {
           }
         : null
     );
+    
+    // Notify parent of updated fields
+    if (onFieldsExtracted && updatedFields) {
+      onFieldsExtracted(updatedFields);
+    }
+    
     setEditingField(null);
     setEditValue("");
   };
