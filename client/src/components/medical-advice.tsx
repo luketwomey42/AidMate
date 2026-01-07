@@ -16,7 +16,11 @@ interface ChatMessage {
   isStreaming?: boolean;
 }
 
-export function MedicalAdvice() {
+interface MedicalAdviceProps {
+  aiEnabled?: boolean;
+}
+
+export function MedicalAdvice({ aiEnabled = true }: MedicalAdviceProps) {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
@@ -233,7 +237,7 @@ export function MedicalAdvice() {
           <Button
             type="submit"
             size="icon"
-            disabled={!input.trim() || isStreaming}
+            disabled={!input.trim() || isStreaming || !aiEnabled}
             data-testid="button-send-medical"
           >
             {isStreaming ? (
@@ -243,9 +247,16 @@ export function MedicalAdvice() {
             )}
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground mt-2">
-          AI suggestions require clinical verification. Not a substitute for medical judgment.
-        </p>
+        {!aiEnabled && (
+          <p className="text-xs text-destructive mt-2">
+            AI is currently disabled. Enable it using the AI button in the header to get medical advice.
+          </p>
+        )}
+        {aiEnabled && (
+          <p className="text-xs text-muted-foreground mt-2">
+            AI suggestions require clinical verification. Not a substitute for medical judgment.
+          </p>
+        )}
       </form>
     </div>
   );

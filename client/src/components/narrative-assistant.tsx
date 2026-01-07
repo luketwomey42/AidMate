@@ -18,7 +18,11 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
-export function NarrativeAssistant() {
+interface NarrativeAssistantProps {
+  aiEnabled?: boolean;
+}
+
+export function NarrativeAssistant({ aiEnabled = true }: NarrativeAssistantProps) {
   const [rawNarrative, setRawNarrative] = useState("");
   const [enhancedNarrative, setEnhancedNarrative] = useState("");
   const [isEnhancing, setIsEnhancing] = useState(false);
@@ -176,7 +180,7 @@ export function NarrativeAssistant() {
                 </div>
                 <Button
                   onClick={() => enhanceNarrative.mutate(rawNarrative)}
-                  disabled={!rawNarrative.trim() || isEnhancing}
+                  disabled={!rawNarrative.trim() || isEnhancing || !aiEnabled}
                   data-testid="button-enhance-narrative"
                 >
                   {isEnhancing ? (
@@ -184,7 +188,7 @@ export function NarrativeAssistant() {
                   ) : (
                     <Wand2 className="w-4 h-4 mr-2" />
                   )}
-                  Enhance with AI
+                  {aiEnabled ? "Enhance with AI" : "AI Disabled"}
                 </Button>
               </div>
             </div>

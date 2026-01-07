@@ -18,7 +18,9 @@ import {
   Clock,
   MapPin,
   Heart,
-  Shield
+  Shield,
+  Bot,
+  BotOff
 } from "lucide-react";
 import {
   Sidebar,
@@ -79,6 +81,7 @@ function mapFieldToPCR(fieldName: string): string | null {
 
 export default function Home() {
   const [activeTool, setActiveTool] = useState<ActiveTool>("medical");
+  const [aiEnabled, setAiEnabled] = useState(true);
   const { theme, setTheme } = useTheme();
   
   // Extracted fields from document scanner, organized by PCR field
@@ -251,6 +254,15 @@ export default function Home() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <Button
+              size="icon"
+              variant={aiEnabled ? "default" : "ghost"}
+              onClick={() => setAiEnabled(!aiEnabled)}
+              data-testid="button-ai-toggle"
+              title={aiEnabled ? "AI is ON - Click to disable" : "AI is OFF - Click to enable"}
+            >
+              {aiEnabled ? <Bot className="w-4 h-4" /> : <BotOff className="w-4 h-4" />}
+            </Button>
             <Button
               size="icon"
               variant="ghost"
@@ -1147,8 +1159,8 @@ export default function Home() {
             </SidebarMenu>
           </div>
           <div className="flex-1 overflow-hidden">
-            {activeTool === "medical" && <MedicalAdvice />}
-            {activeTool === "narrative" && <NarrativeAssistant />}
+            {activeTool === "medical" && <MedicalAdvice aiEnabled={aiEnabled} />}
+            {activeTool === "narrative" && <NarrativeAssistant aiEnabled={aiEnabled} />}
             {activeTool === "scanner" && <DocumentScanner onFieldsExtracted={handleFieldsExtracted} />}
           </div>
         </SidebarContent>
