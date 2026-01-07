@@ -214,7 +214,7 @@ export async function registerRoutes(
   };
 
   // Protected API routes - require authentication AND active subscription
-  app.post("/api/medical/conversations", isAuthenticated, async (req: any, res: Response) => {
+  app.post("/api/medical/conversations", isAuthenticated, requireActiveSubscription, async (req: any, res: Response) => {
     try {
       const { title } = req.body;
       const conversation = await storage.createMedicalConversation({
@@ -227,7 +227,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/medical/conversations", async (req: Request, res: Response) => {
+  app.get("/api/medical/conversations", isAuthenticated, requireActiveSubscription, async (req: any, res: Response) => {
     try {
       const conversations = await storage.getAllMedicalConversations();
       res.json(conversations);
@@ -237,7 +237,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/medical/conversations/:id", async (req: Request, res: Response) => {
+  app.get("/api/medical/conversations/:id", isAuthenticated, requireActiveSubscription, async (req: any, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const conversation = await storage.getMedicalConversation(id);
@@ -252,7 +252,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/medical/conversations/:id", async (req: Request, res: Response) => {
+  app.delete("/api/medical/conversations/:id", isAuthenticated, requireActiveSubscription, async (req: any, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       await storage.deleteMedicalConversation(id);
@@ -263,7 +263,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/medical/conversations/:id/messages", async (req: Request, res: Response) => {
+  app.post("/api/medical/conversations/:id/messages", isAuthenticated, requireActiveSubscription, async (req: any, res: Response) => {
     try {
       const conversationId = parseInt(req.params.id);
       const { content } = req.body;
@@ -327,7 +327,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/narrative/enhance", async (req: Request, res: Response) => {
+  app.post("/api/narrative/enhance", isAuthenticated, requireActiveSubscription, async (req: any, res: Response) => {
     try {
       const { content } = req.body;
 
@@ -372,7 +372,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/documents/extract", async (req: Request, res: Response) => {
+  app.post("/api/documents/extract", isAuthenticated, requireActiveSubscription, async (req: any, res: Response) => {
     try {
       const { imageName, imageData } = req.body;
 
@@ -481,7 +481,7 @@ Only return valid JSON, no additional text.`,
     }
   });
 
-  app.get("/api/narratives", async (req: Request, res: Response) => {
+  app.get("/api/narratives", isAuthenticated, requireActiveSubscription, async (req: any, res: Response) => {
     try {
       const narratives = await storage.getAllNarratives();
       res.json(narratives);
@@ -491,7 +491,7 @@ Only return valid JSON, no additional text.`,
     }
   });
 
-  app.post("/api/narratives", async (req: Request, res: Response) => {
+  app.post("/api/narratives", isAuthenticated, requireActiveSubscription, async (req: any, res: Response) => {
     try {
       const { title, content } = req.body;
       const narrative = await storage.createNarrative({
@@ -506,7 +506,7 @@ Only return valid JSON, no additional text.`,
     }
   });
 
-  app.patch("/api/narratives/:id", async (req: Request, res: Response) => {
+  app.patch("/api/narratives/:id", isAuthenticated, requireActiveSubscription, async (req: any, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const updates = req.body;
@@ -521,7 +521,7 @@ Only return valid JSON, no additional text.`,
     }
   });
 
-  app.delete("/api/narratives/:id", async (req: Request, res: Response) => {
+  app.delete("/api/narratives/:id", isAuthenticated, requireActiveSubscription, async (req: any, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       await storage.deleteNarrative(id);
