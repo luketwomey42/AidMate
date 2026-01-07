@@ -216,15 +216,9 @@ export default function Home() {
           if (!updated[pcrField]) {
             updated[pcrField] = [];
           }
-          // Find if we already have a suggestion with the same fieldName
-          const existingIndex = updated[pcrField].findIndex(f => f.fieldName === field.fieldName);
-          if (existingIndex >= 0) {
-            // Update the existing value
-            updated[pcrField] = updated[pcrField].map((f, i) => 
-              i === existingIndex ? field : f
-            );
-          } else if (!updated[pcrField].some(f => f.value === field.value)) {
-            // Add if not already present (avoid duplicates by value)
+          // Only add if this exact value doesn't already exist (allow multiple different values)
+          const valueExists = updated[pcrField].some(f => f.value.toLowerCase() === field.value.toLowerCase());
+          if (!valueExists) {
             updated[pcrField] = [...updated[pcrField], field];
           }
         }
