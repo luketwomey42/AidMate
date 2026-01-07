@@ -38,9 +38,66 @@ export function DocumentScanner() {
   const [selectedFields, setSelectedFields] = useState<Set<string>>(new Set());
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
+  const [showCamera, setShowCamera] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const { toast } = useToast();
+
+  const startCamera = async () => {
+    try {
+      setCameraError(null);
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+      setShowCamera(true);
+    } catch (err) {
+      setCameraError("Could not access camera. Please check permissions or use file upload instead.");
+      toast({
+        title: "Camera Access Denied",
+        description: "Please allow camera access or use the upload option.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setShowCamera(false);
+  };
+
+  const capturePhoto = () => {
+    if (!videoRef.current) return;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = videoRef.current.videoWidth;
+    canvas.height = videoRef.current.videoHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.drawImage(videoRef.current, 0, 0);
+    const imageData = canvas.toDataURL("image/jpeg", 0.9);
+
+    const newDoc: UploadedDocument = {
+      id: `doc-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      name: `photo-${new Date().toISOString().split("T")[0]}.jpg`,
+      imageData,
+      status: "pending",
+    };
+
+    setDocuments((prev) => [...prev, newDoc]);
+    extractDocument.mutate(newDoc);
+    stopCamera();
+  };
 
   const extractDocument = useMutation({
     mutationFn: async (doc: UploadedDocument) => {
@@ -220,7 +277,39 @@ export function DocumentScanner() {
       </div>
 
       <ScrollArea className="flex-1 p-4 medical-scrollbar">
-        {documents.length === 0 ? (
+        {showCamera ? (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-medium">Take Photo</h3>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={stopCamera}
+                data-testid="button-cancel-camera"
+              >
+                <X className="w-4 h-4 mr-1" />
+                Cancel
+              </Button>
+            </div>
+            <div className="aspect-[4/3] bg-black rounded-lg overflow-hidden">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <Button
+              className="w-full"
+              onClick={capturePhoto}
+              data-testid="button-capture"
+            >
+              <Camera className="w-4 h-4 mr-2" />
+              Capture Photo
+            </Button>
+          </div>
+        ) : documents.length === 0 ? (
           <div
             className="border-2 border-dashed border-muted rounded-lg p-8 text-center"
             onDrop={handleDrop}
@@ -234,11 +323,14 @@ export function DocumentScanner() {
             <p className="text-sm text-muted-foreground mb-4">
               Take a photo or upload an image
             </p>
+            {cameraError && (
+              <p className="text-sm text-destructive mb-4">{cameraError}</p>
+            )}
             <div className="flex items-center justify-center gap-2 flex-wrap">
               <Button
                 variant="default"
                 size="sm"
-                onClick={() => cameraInputRef.current?.click()}
+                onClick={startCamera}
                 data-testid="button-take-photo"
               >
                 <Camera className="w-4 h-4 mr-2" />
@@ -398,7 +490,7 @@ export function DocumentScanner() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => cameraInputRef.current?.click()}
+                  onClick={startCamera}
                   data-testid="button-take-photo-small"
                 >
                   <Camera className="w-4 h-4 mr-1" />
