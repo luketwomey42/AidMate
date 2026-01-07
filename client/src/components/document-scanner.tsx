@@ -39,6 +39,7 @@ export function DocumentScanner() {
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const extractDocument = useMutation({
@@ -221,10 +222,9 @@ export function DocumentScanner() {
       <ScrollArea className="flex-1 p-4 medical-scrollbar">
         {documents.length === 0 ? (
           <div
-            className="border-2 border-dashed border-muted rounded-lg p-8 text-center hover:border-primary/50 transition-colors cursor-pointer"
+            className="border-2 border-dashed border-muted rounded-lg p-8 text-center"
             onDrop={handleDrop}
             onDragOver={(e) => e.preventDefault()}
-            onClick={() => fileInputRef.current?.click()}
             data-testid="upload-zone"
           >
             <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
@@ -232,10 +232,24 @@ export function DocumentScanner() {
             </div>
             <h3 className="text-base font-medium mb-2">Upload Documentation</h3>
             <p className="text-sm text-muted-foreground mb-4">
-              Drop images here or click to browse
+              Take a photo or upload an image
             </p>
-            <div className="flex items-center justify-center gap-2">
-              <Button variant="outline" size="sm" data-testid="button-upload-file">
+            <div className="flex items-center justify-center gap-2 flex-wrap">
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => cameraInputRef.current?.click()}
+                data-testid="button-take-photo"
+              >
+                <Camera className="w-4 h-4 mr-2" />
+                Take Photo
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                data-testid="button-upload-file"
+              >
                 <Upload className="w-4 h-4 mr-2" />
                 Upload File
               </Button>
@@ -375,15 +389,30 @@ export function DocumentScanner() {
         ) : (
           <div className="space-y-4">
             <div
-              className="border-2 border-dashed border-muted rounded-lg p-6 text-center hover:border-primary/50 transition-colors cursor-pointer"
+              className="border-2 border-dashed border-muted rounded-lg p-4 text-center"
               onDrop={handleDrop}
               onDragOver={(e) => e.preventDefault()}
-              onClick={() => fileInputRef.current?.click()}
               data-testid="upload-zone-small"
             >
-              <div className="flex items-center justify-center gap-2 text-muted-foreground">
-                <Upload className="w-4 h-4" />
-                <span className="text-sm">Add more documents</span>
+              <div className="flex items-center justify-center gap-2 flex-wrap">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => cameraInputRef.current?.click()}
+                  data-testid="button-take-photo-small"
+                >
+                  <Camera className="w-4 h-4 mr-1" />
+                  Take Photo
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => fileInputRef.current?.click()}
+                  data-testid="button-upload-file-small"
+                >
+                  <Upload className="w-4 h-4 mr-1" />
+                  Upload
+                </Button>
               </div>
             </div>
 
@@ -448,6 +477,15 @@ export function DocumentScanner() {
         className="hidden"
         onChange={(e) => handleFileUpload(e.target.files)}
         data-testid="input-file-upload"
+      />
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(e) => handleFileUpload(e.target.files)}
+        data-testid="input-camera-capture"
       />
     </div>
   );
