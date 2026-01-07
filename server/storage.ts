@@ -1,32 +1,55 @@
 import { 
-  type User, type InsertUser,
+  type Agency, type InsertAgency,
+  type AgencyMember, type InsertAgencyMember,
   type MedicalConversation, type InsertMedicalConversation,
   type MedicalMessage, type InsertMedicalMessage,
   type Narrative, type InsertNarrative,
   type DocumentExtraction, type InsertDocumentExtraction,
   type ExtractedField
 } from "@shared/schema";
-import { randomUUID } from "crypto";
+
+export interface SubscriptionStatus {
+  status: "active" | "inactive" | "past_due" | "canceled";
+  plan?: string;
+  endsAt?: Date;
+  agencyId?: number;
+  agencyName?: string;
+}
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Agency operations
+  getAgency(id: number): Promise<Agency | undefined>;
+  getAgencyByOwnerId(ownerId: string): Promise<Agency | undefined>;
+  createAgency(agency: InsertAgency): Promise<Agency>;
+  updateAgency(id: number, updates: Partial<Agency>): Promise<Agency | undefined>;
   
+  // Agency member operations
+  getAgencyMember(userId: string): Promise<AgencyMember | undefined>;
+  getAgencyMembers(agencyId: number): Promise<AgencyMember[]>;
+  createAgencyMember(member: InsertAgencyMember): Promise<AgencyMember>;
+  updateAgencyMember(id: number, updates: Partial<AgencyMember>): Promise<AgencyMember | undefined>;
+  
+  // Subscription status check
+  getUserSubscription(userId: string): Promise<SubscriptionStatus | undefined>;
+  
+  // Medical conversations
   getMedicalConversation(id: number): Promise<MedicalConversation | undefined>;
   getAllMedicalConversations(): Promise<MedicalConversation[]>;
   createMedicalConversation(conversation: InsertMedicalConversation): Promise<MedicalConversation>;
   deleteMedicalConversation(id: number): Promise<void>;
   
+  // Medical messages
   getMedicalMessages(conversationId: number): Promise<MedicalMessage[]>;
   createMedicalMessage(message: InsertMedicalMessage): Promise<MedicalMessage>;
   
+  // Narratives
   getNarrative(id: number): Promise<Narrative | undefined>;
   getAllNarratives(): Promise<Narrative[]>;
   createNarrative(narrative: InsertNarrative): Promise<Narrative>;
   updateNarrative(id: number, updates: Partial<InsertNarrative>): Promise<Narrative | undefined>;
   deleteNarrative(id: number): Promise<void>;
   
+  // Document extractions
   getDocumentExtraction(id: number): Promise<DocumentExtraction | undefined>;
   getAllDocumentExtractions(): Promise<DocumentExtraction[]>;
   createDocumentExtraction(extraction: InsertDocumentExtraction): Promise<DocumentExtraction>;
@@ -35,41 +58,128 @@ export interface IStorage {
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private agencies: Map<number, Agency>;
+  private agencyMembers: Map<number, AgencyMember>;
   private medicalConversations: Map<number, MedicalConversation>;
   private medicalMessages: Map<number, MedicalMessage>;
   private narratives: Map<number, Narrative>;
   private documentExtractions: Map<number, DocumentExtraction>;
+  private nextAgencyId = 1;
+  private nextMemberId = 1;
   private nextConversationId = 1;
   private nextMessageId = 1;
   private nextNarrativeId = 1;
   private nextExtractionId = 1;
 
   constructor() {
-    this.users = new Map();
+    this.agencies = new Map();
+    this.agencyMembers = new Map();
     this.medicalConversations = new Map();
     this.medicalMessages = new Map();
     this.narratives = new Map();
     this.documentExtractions = new Map();
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  // Agency operations
+  async getAgency(id: number): Promise<Agency | undefined> {
+    return this.agencies.get(id);
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async getAgencyByOwnerId(ownerId: string): Promise<Agency | undefined> {
+    return Array.from(this.agencies.values()).find(a => a.ownerId === ownerId);
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createAgency(agency: InsertAgency): Promise<Agency> {
+    const id = this.nextAgencyId++;
+    const now = new Date();
+    const newAgency: Agency = {
+      id,
+      name: agency.name,
+      ownerId: agency.ownerId,
+      stripeCustomerId: agency.stripeCustomerId || null,
+      stripeSubscriptionId: agency.stripeSubscriptionId || null,
+      subscriptionStatus: agency.subscriptionStatus || "inactive",
+      subscriptionPlan: agency.subscriptionPlan || null,
+      subscriptionEndsAt: agency.subscriptionEndsAt || null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.agencies.set(id, newAgency);
+    return newAgency;
   }
 
+  async updateAgency(id: number, updates: Partial<Agency>): Promise<Agency | undefined> {
+    const existing = this.agencies.get(id);
+    if (!existing) return undefined;
+    const updated: Agency = { ...existing, ...updates, updatedAt: new Date() };
+    this.agencies.set(id, updated);
+    return updated;
+  }
+
+  // Agency member operations
+  async getAgencyMember(userId: string): Promise<AgencyMember | undefined> {
+    return Array.from(this.agencyMembers.values()).find(m => m.userId === userId && m.isActive);
+  }
+
+  async getAgencyMembers(agencyId: number): Promise<AgencyMember[]> {
+    return Array.from(this.agencyMembers.values()).filter(m => m.agencyId === agencyId && m.isActive);
+  }
+
+  async createAgencyMember(member: InsertAgencyMember): Promise<AgencyMember> {
+    const id = this.nextMemberId++;
+    const newMember: AgencyMember = {
+      id,
+      agencyId: member.agencyId,
+      userId: member.userId,
+      role: member.role || "member",
+      isActive: member.isActive ?? true,
+      createdAt: new Date(),
+    };
+    this.agencyMembers.set(id, newMember);
+    return newMember;
+  }
+
+  async updateAgencyMember(id: number, updates: Partial<AgencyMember>): Promise<AgencyMember | undefined> {
+    const existing = this.agencyMembers.get(id);
+    if (!existing) return undefined;
+    const updated: AgencyMember = { ...existing, ...updates };
+    this.agencyMembers.set(id, updated);
+    return updated;
+  }
+
+  // Subscription status check
+  async getUserSubscription(userId: string): Promise<SubscriptionStatus | undefined> {
+    // Check if user is an agency owner
+    const ownedAgency = await this.getAgencyByOwnerId(userId);
+    if (ownedAgency) {
+      return {
+        status: ownedAgency.subscriptionStatus as SubscriptionStatus["status"],
+        plan: ownedAgency.subscriptionPlan || undefined,
+        endsAt: ownedAgency.subscriptionEndsAt || undefined,
+        agencyId: ownedAgency.id,
+        agencyName: ownedAgency.name,
+      };
+    }
+
+    // Check if user is an agency member
+    const membership = await this.getAgencyMember(userId);
+    if (membership) {
+      const agency = await this.getAgency(membership.agencyId);
+      if (agency) {
+        return {
+          status: agency.subscriptionStatus as SubscriptionStatus["status"],
+          plan: agency.subscriptionPlan || undefined,
+          endsAt: agency.subscriptionEndsAt || undefined,
+          agencyId: agency.id,
+          agencyName: agency.name,
+        };
+      }
+    }
+
+    return { status: "inactive" };
+  }
+
+  // Medical conversations
   async getMedicalConversation(id: number): Promise<MedicalConversation | undefined> {
     return this.medicalConversations.get(id);
   }

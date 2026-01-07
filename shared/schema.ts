@@ -1,22 +1,10 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, serial, integer, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, serial, integer, timestamp, jsonb, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Users table (kept for compatibility)
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
-});
-
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
-});
-
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+// Re-export auth models (users and sessions tables)
+export * from "./models/auth";
 
 // Extracted field type for OCR - defined before use
 export interface ExtractedField {
@@ -35,6 +23,30 @@ export interface MedicationSuggestion {
   warnings?: string[];
   confidence: "high" | "medium" | "low";
 }
+
+// Agencies table - organizations that subscribe
+export const agencies = pgTable("agencies", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  ownerId: varchar("owner_id").notNull(), // References users.id
+  stripeCustomerId: varchar("stripe_customer_id"),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  subscriptionStatus: text("subscription_status").notNull().default("inactive"), // active, inactive, past_due, canceled
+  subscriptionPlan: text("subscription_plan"), // e.g., "basic", "pro"
+  subscriptionEndsAt: timestamp("subscription_ends_at"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+
+// Agency members - links users to agencies
+export const agencyMembers = pgTable("agency_members", {
+  id: serial("id").primaryKey(),
+  agencyId: integer("agency_id").notNull(),
+  userId: varchar("user_id").notNull(), // References users.id
+  role: text("role").notNull().default("member"), // owner, admin, member
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
 
 // Medical Advice Conversations
 export const medicalConversations = pgTable("medical_conversations", {
@@ -72,6 +84,17 @@ export const documentExtractions = pgTable("document_extractions", {
 });
 
 // Insert schemas
+export const insertAgencySchema = createInsertSchema(agencies).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAgencyMemberSchema = createInsertSchema(agencyMembers).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertMedicalConversationSchema = createInsertSchema(medicalConversations).omit({
   id: true,
   createdAt: true,
@@ -94,6 +117,10 @@ export const insertDocumentExtractionSchema = createInsertSchema(documentExtract
 });
 
 // Types
+export type Agency = typeof agencies.$inferSelect;
+export type InsertAgency = z.infer<typeof insertAgencySchema>;
+export type AgencyMember = typeof agencyMembers.$inferSelect;
+export type InsertAgencyMember = z.infer<typeof insertAgencyMemberSchema>;
 export type MedicalConversation = typeof medicalConversations.$inferSelect;
 export type InsertMedicalConversation = z.infer<typeof insertMedicalConversationSchema>;
 export type MedicalMessage = typeof medicalMessages.$inferSelect;

@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import OpenAI from "openai";
 import type { ExtractedField } from "@shared/schema";
 
@@ -66,7 +67,24 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
   
-  app.post("/api/medical/conversations", async (req: Request, res: Response) => {
+  // Setup authentication BEFORE other routes
+  await setupAuth(app);
+  registerAuthRoutes(app);
+
+  // Subscription check middleware
+  app.get("/api/subscription/status", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const subscription = await storage.getUserSubscription(userId);
+      res.json(subscription || { status: "inactive" });
+    } catch (error) {
+      console.error("Error checking subscription:", error);
+      res.status(500).json({ error: "Failed to check subscription" });
+    }
+  });
+
+  // Protected API routes - require authentication
+  app.post("/api/medical/conversations", isAuthenticated, async (req: any, res: Response) => {
     try {
       const { title } = req.body;
       const conversation = await storage.createMedicalConversation({
