@@ -217,29 +217,42 @@ export async function registerRoutes(
         messages: [
           {
             role: "system",
-            content: `You are a document analysis assistant for EMS personnel. Analyze medical documents and extract key information.
+            content: `You are a document analysis assistant for EMS personnel. Analyze medical documents and extract key information, mapping values to standard PCR (Patient Care Report) fields.
 
-Extract fields relevant to patient care including but not limited to:
-- Patient demographics (name, DOB, address)
-- Insurance information
-- Medical history
-- Current medications
-- Allergies
-- Emergency contacts
-- Physician information
-- Any clinical values or test results
+IMPORTANT: Use your medical knowledge to INFER which PCR field each piece of information belongs to. For example:
+- "Chest pain" or "difficulty breathing" → likely the Chief Complaint
+- "120/80" or similar readings → Blood Pressure
+- Numbers like "72", "88" with context → Pulse or SpO2
+- Medication lists → Current Medications
+- "NKDA" or drug names with "allergy" → Allergies
 
-Return the extracted information as a JSON array with this format:
+Standard PCR field names to use (use these exact names when applicable):
+- "Patient Name" - full name of the patient
+- "Date of Birth" - patient's DOB
+- "Chief Complaint" - the primary reason for the call (symptoms, conditions)
+- "Allergies" - known drug or other allergies
+- "Blood Pressure" - BP reading
+- "Pulse" - heart rate
+- "SpO2" - oxygen saturation
+- "Respirations" - respiratory rate
+- "Temperature" - body temperature
+- "Medical History" - past medical conditions
+- "Current Medications" - medications the patient takes
+
+For any other fields found, use descriptive names.
+
+Return the extracted information as a JSON array:
 {
   "extractedFields": [
-    { "fieldName": "Field Name", "value": "extracted value", "confidence": "high|medium|low" }
+    { "fieldName": "Chief Complaint", "value": "chest pain", "confidence": "high" },
+    { "fieldName": "Blood Pressure", "value": "120/80", "confidence": "high" }
   ]
 }
 
 Mark confidence as:
-- "high" for clearly legible, unambiguous text
-- "medium" for partially legible or context-inferred text
-- "low" for uncertain extractions
+- "high" for clearly legible text with obvious field mapping
+- "medium" for legible text where the field mapping is inferred
+- "low" for uncertain extractions or guessed mappings
 
 Only return valid JSON, no additional text.`,
           },

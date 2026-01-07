@@ -32,11 +32,11 @@ type ActiveTool = "medical" | "narrative" | "scanner";
 const FIELD_MAPPINGS: Record<string, string[]> = {
   patientName: ["patient name", "name", "patient", "full name"],
   dob: ["date of birth", "dob", "birth date", "birthdate"],
-  chiefComplaint: ["chief complaint", "complaint", "presenting complaint", "reason for call"],
-  allergies: ["allergies", "known allergies", "allergy", "drug allergies"],
+  chiefComplaint: ["chief complaint", "complaint", "presenting complaint", "reason for call", "symptoms"],
+  allergies: ["allergies", "known allergies", "allergy", "drug allergies", "nkda"],
   bp: ["blood pressure", "bp", "b/p", "systolic/diastolic"],
   pulse: ["pulse", "heart rate", "hr", "pulse rate", "bpm"],
-  spo2: ["spo2", "oxygen saturation", "o2 sat", "pulse ox", "oxygen"],
+  spo2: ["spo2", "oxygen saturation", "o2 sat", "pulse ox", "oxygen", "o2"],
   resp: ["respirations", "respiratory rate", "rr", "breathing rate", "resp rate"],
   temp: ["temperature", "temp", "body temperature"],
 };
