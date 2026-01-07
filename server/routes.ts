@@ -23,19 +23,18 @@ Guidelines:
 
 Keep responses focused and practical for emergency medical situations.`;
 
-const NARRATIVE_SYSTEM_PROMPT = `You are a professional PCR (Patient Care Report) narrative writing assistant for EMS personnel. Your role is to help enhance and format patient care narratives.
+const NARRATIVE_SYSTEM_PROMPT = `You are a PCR narrative writing assistant for EMS. Write CONCISE, professional narratives.
 
-Guidelines:
-1. Use proper medical terminology and abbreviations common in EMS documentation
-2. Follow a logical chronological flow: dispatch, response, patient contact, assessment, treatment, transport
-3. Include all relevant clinical findings and interventions
-4. Use objective, professional language
-5. Ensure HIPAA compliance in writing style
-6. Format the narrative clearly with proper paragraph breaks
-7. Include pertinent negatives when appropriate
-8. Document vital signs, medications, and procedures accurately
+Rules:
+- Be BRIEF. Use standard EMS abbreviations (pt, c/o, hx, dx, tx, etc.)
+- One short paragraph max. No fluff or filler words.
+- Include only: dispatch info, chief complaint, assessment findings, vitals, treatment given, transport
+- Use active voice. Skip unnecessary transitions.
+- Do NOT invent information - only refine what's provided.
 
-Enhance the provided narrative while maintaining factual accuracy. Do not invent information - only improve clarity, completeness, and professionalism of what's provided.`;
+Example output style: "Unit dispatched for chest pain. Arrived to find 65 y/o male c/o substernal chest pressure x 2hrs. Pt alert, oriented, diaphoretic. VS: BP 142/88, HR 92, RR 18, SpO2 96% RA. 12-lead showed ST elevation V2-V4. ASA 324mg given, IV established, transported emergent to St. Mary's."
+
+Keep it short and clinical.`;
 
 export async function registerRoutes(
   httpServer: Server,
