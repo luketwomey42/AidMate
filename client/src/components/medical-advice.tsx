@@ -191,9 +191,9 @@ export function MedicalAdvice({ aiEnabled = true }: MedicalAdviceProps) {
             <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
               <Pill className="w-8 h-8 text-primary" />
             </div>
-            <h3 className="text-base font-medium mb-2">Medical Consultation</h3>
+            <h3 className="text-base font-medium mb-2">Protocol Reference</h3>
             <p className="text-sm text-muted-foreground max-w-[280px]">
-              Ask about medications, dosages, contraindications, or treatment protocols for your patient.
+              Look up EMS protocols. This tool quotes protocols only and does not make clinical decisions.
             </p>
             <div className="mt-6 space-y-2 text-left w-full max-w-[280px]">
               <p className="text-xs text-muted-foreground font-medium">Example questions:</p>
@@ -254,7 +254,7 @@ export function MedicalAdvice({ aiEnabled = true }: MedicalAdviceProps) {
         )}
         {aiEnabled && (
           <p className="text-xs text-muted-foreground mt-2">
-            AI suggestions require clinical verification. Not a substitute for medical judgment.
+            Protocol reference tool only. Does not replace provider decision-making. No patient data is stored.
           </p>
         )}
       </form>
